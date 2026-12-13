@@ -406,7 +406,15 @@ class TestTheSettingIsPerTransaction:
 
     def test_it_does_not_outlive_the_search(self):
         """pool_size=1, so the next checkout is provably the same connection. A
-        session-level SET would still be there; SET LOCAL must not be."""
+        session-level SET that got committed (as the pre-#170 on-connect SET
+        did) would still be there; SET LOCAL must not be. A plain SET inside the
+        search's own rolled-back transaction would also vanish, so this pins the
+        committed-leak shape, checked by mutating the code to SET + commit.
+
+        The connection is first given a session value the search never sets,
+        and the test checks that value comes back. Comparing against
+        `strict_order` alone cannot work: pgvector 1.0 made `strict_order` the
+        default (#177), so it reads the same leaked or not."""
         from sqlalchemy import text
 
         from polymnemo.store.postgres import PostgresStore
@@ -415,12 +423,15 @@ class TestTheSettingIsPerTransaction:
             os.environ["TEST_DATABASE_URL"], shared_namespaces=["shared"], pool_size=1
         )
         try:
+            with s._engine.connect() as conn:
+                conn.execute(text("SET hnsw.iterative_scan = 'relaxed_order'"))
+                conn.commit()  # a session SET inside a rolled-back tx is undone
             s.search("alice", "shared", QUERY, limit=5)
             with s._engine.connect() as conn:
                 value = conn.execute(
                     text("SELECT current_setting('hnsw.iterative_scan', true)")
                 ).scalar_one()
-            assert value != "strict_order", "leaked past the transaction"
+            assert value == "relaxed_order", f"leaked past the transaction: {value}"
         finally:
             s.close()
 
