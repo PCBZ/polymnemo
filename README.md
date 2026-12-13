@@ -122,21 +122,28 @@ docker run -e POLYMNEMO_DATABASE_URL="..." -e POLYMNEMO_API_KEYS="sk-alice-secre
 
 ### 5. Connect an MCP client
 
-Any client that supports remote (HTTP) MCP servers with custom headers needs two
-things:
+polymnemo signs users in with GitHub, so a client needs only the endpoint:
 
 - **Endpoint:** `http://<host>:<port>/mcp`
-- **Header:** `Authorization: Bearer <your-key>`
+
+The client discovers the sign-in flow on its own, opens a browser for you to
+authorize with GitHub, and then acts as that user. The server must have sign-in
+enabled: set `POLYMNEMO_OAUTH_CLIENT_ID`, `POLYMNEMO_OAUTH_CLIENT_SECRET` and
+`POLYMNEMO_OAUTH_BASE_URL` (`.env.example` explains how to register the GitHub app).
+
+Claude Code:
+
+```bash
+claude mcp add --transport http polymnemo http://127.0.0.1:8000/mcp
+# then run /mcp and choose polymnemo to sign in
+```
 
 For clients that read an `mcpServers` config:
 
 ```jsonc
 {
   "mcpServers": {
-    "polymnemo": {
-      "url": "http://127.0.0.1:8000/mcp",
-      "headers": { "Authorization": "Bearer sk-alice-secret" }
-    }
+    "polymnemo": { "url": "http://127.0.0.1:8000/mcp" }
   }
 }
 ```
@@ -145,9 +152,11 @@ Or verify with the inspector:
 
 ```bash
 npx @modelcontextprotocol/inspector
-# Transport: Streamable HTTP · URL: http://127.0.0.1:8000/mcp
-# Header:    Authorization: Bearer sk-alice-secret  → call ping / remember / recall
+# Transport: Streamable HTTP · URL: http://127.0.0.1:8000/mcp  → sign in, then call ping / remember / recall
 ```
+
+CI, cron jobs and server-side agents cannot complete a browser sign-in; they use an
+API token instead (see **Headless clients** below).
 
 ## Concepts
 

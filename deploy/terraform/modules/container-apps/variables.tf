@@ -116,17 +116,19 @@ variable "blob_secret_access_key" {
   description = "R2 S3 secret access key, injected (as a secret) into POLYMNEMO_BLOB_SECRET_ACCESS_KEY."
 }
 
-# Sized from measurement: CPU p95 is 0.218 vCPU, memory peaks at 135 MB.
+# Halved from 0.5 (#175): crawlers keep the app alive ~13h/day with no real
+# traffic, so the per-second rate is the lever left after the cooldown. CPU p95
+# is 0.218 vCPU — close to this cap — and memory peaks at 135 MB.
 # https://github.com/PCBZ/polymnemo/wiki/Performance#container-cost--idle-time-not-compute
 variable "cpu" {
   type        = number
-  default     = 0.5
-  description = "vCPU per replica. Container Apps fixes cpu:memory at 1:2 (0.5 -> 1Gi)."
+  default     = 0.25
+  description = "vCPU per replica. Container Apps fixes cpu:memory at 1:2 (0.25 -> 0.5Gi)."
 }
 
 variable "memory" {
   type        = string
-  default     = "1Gi"
+  default     = "0.5Gi"
   description = "Memory per replica; must match the cpu:memory 1:2 ratio."
 }
 

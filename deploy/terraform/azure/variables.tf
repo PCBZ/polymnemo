@@ -72,6 +72,21 @@ variable "oauth_allowed_redirect_uris" {
   description = "Comma-separated extra client redirect-URI patterns (hosted MCP clients)."
 }
 
+# Cost budget (#175). In the billing currency (CAD). Nov 2026 cost ~20 CAD at
+# 0.5 vCPU; halving the replica should bring it to ~7, so 10 flags a regression
+# without firing every month.
+variable "budget_amount" {
+  type        = number
+  default     = 10
+  description = "Monthly cost budget for the resource group, in the billing currency."
+}
+
+variable "budget_contact_emails" {
+  type        = list(string)
+  default     = []
+  description = "Extra addresses for budget alerts; the group's Owners are always notified."
+}
+
 # --- Remote-state backend (Azure Storage) — where the neon/ and r2/ roots' state
 # lives, so this root can read it via terraform_remote_state. Same values used at
 # `terraform init -backend-config`. The deploy workflow sets these from GitHub
