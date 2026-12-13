@@ -13,6 +13,13 @@ output "app_name" {
   value       = azurerm_container_app.this.name
 }
 
+output "resource_group_id" {
+  description = "ARM id of the resource group the app lives in, for scoping a cost budget to it."
+  value = (local.create_platform
+    ? azurerm_resource_group.this[0].id
+  : data.azurerm_resource_group.existing[0].id)
+}
+
 output "log_workspace_id" {
   description = "Log Analytics *customer* id (the GUID `az monitor log-analytics query -w` takes), not the ARM resource id."
   value       = local.log_workspace_id
