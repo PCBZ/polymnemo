@@ -123,6 +123,39 @@ class TestToolSurface:
         assert not {"create_token", "list_tokens", "revoke_token"} & names
 
 
+LISTEN_VERSION = "2026-07-28"
+LISTEN = {
+    "jsonrpc": "2.0",
+    "id": 1,
+    "method": "subscriptions/listen",
+    "params": {
+        "notifications": {"toolsListChanged": True},
+        "_meta": {
+            "io.modelcontextprotocol/protocolVersion": LISTEN_VERSION,
+            "io.modelcontextprotocol/clientCapabilities": {},
+        },
+    },
+}
+
+
+class TestNoListenStream:
+    def test_subscriptions_listen_is_refused_at_once(self, client, bearer_key):
+        """A held listen stream keeps the scale-to-zero replica awake around
+        the clock, and polymnemo publishes nothing on it. The Dockerfile's
+        FASTMCP_ENABLE_SUBSCRIPTIONS_LISTEN=false turns it off; fastmcp ignores
+        a setting it does not know, so a rename would bring it back silently."""
+        headers = dict(MCP_HEADERS)
+        headers["Authorization"] = f"Bearer {bearer_key}"
+        headers["MCP-Protocol-Version"] = LISTEN_VERSION
+        headers["Mcp-Method"] = "subscriptions/listen"
+        try:
+            r = client.post("/mcp", headers=headers, json=LISTEN, timeout=10.0)
+        except httpx.ReadTimeout:
+            pytest.fail("subscriptions/listen held the stream open")
+        codes = [p["error"]["code"] for p in _frames(r.text) if "error" in p]
+        assert codes == [-32601], r.text[:300]  # METHOD_NOT_FOUND
+
+
 class TestAnAuthenticatedToolCall:
     """`tools/list` only proves the tools are advertised. This invokes one, so
     the auth -> rate limit -> service -> store path is exercised on the real
