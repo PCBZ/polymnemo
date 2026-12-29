@@ -21,6 +21,11 @@ ENV PYTHONUNBUFFERED=1 \
     FASTEMBED_CACHE_PATH=/opt/model-cache/fastembed \
     HF_HOME=/opt/model-cache/huggingface
 
+# polymnemo never sends change notifications, but fastmcp serves
+# subscriptions/listen by default: clients hold the stream open and keep a
+# scale-to-zero replica awake around the clock.
+ENV FASTMCP_ENABLE_SUBSCRIPTIONS_LISTEN=false
+
 WORKDIR /app
 
 # Install the package. README/LICENSE are referenced by pyproject metadata.
